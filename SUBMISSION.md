@@ -31,7 +31,8 @@ http://localhost:5173
 | Phí ship: miễn phí >= 500.000 ₫, ngược lại 30.000 ₫ | Đạt |
 | Stock: trừ khi đặt hàng, không mua vượt tồn, không mua hết hàng | Đạt |
 | Seed: `npm run seed` reset về 10 sản phẩm mẫu | Đạt |
-| Tests: `npm test` pass (30 pytest + 15 vitest) | Đạt |
+| Tests: `npm test` pass (44 pytest + 19 vitest) | Đạt |
+| E2E Playwright: 2/2 test pass với Chrome thực | Đạt |
 | Brand: Instrument Sans/Serif/JetBrains Mono, màu Sea Green/Marigold/Coral | Đạt |
 
 ### Extras đã làm
@@ -44,7 +45,6 @@ http://localhost:5173
 
 ### Những gì chưa xong
 - Extras: validation phone/email nâng cao
-- E2E Playwright test chưa được chạy với Chrome thực (cần app đang chạy)
 
 ### Bước cài thêm
 Không cần bước cài thêm. Chỉ cần:

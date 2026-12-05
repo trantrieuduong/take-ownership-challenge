@@ -11,6 +11,12 @@ from backend.app.rules.stock import can_purchase
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
+ORDER_STATUSES = ("New", "Shipping", "Completed", "Cancelled")
+
+
+class OrderStatusUpdate(BaseModel):
+    status: str
+
 
 class OrderLineIn(BaseModel):
     product_id: str
@@ -153,3 +159,64 @@ def create_order(data: OrderCreate):
         "total": pricing["total"],
         "status": "New",
     }
+
+
+@router.patch("/{order_id}")
+def update_order_status(order_id: str, data: OrderStatusUpdate):
+    if data.status not in ORDER_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Trạng thái không hợp lệ. Chọn một trong: {', '.join(ORDER_STATUSES)}",
+        )
+
+    engine = get_engine()
+    with engine.connect() as conn:
+        order = conn.execute(
+            select(orders).where(orders.c.id == order_id)
+        ).fetchone()
+        if order is None:
+            raise HTTPException(status_code=404, detail="Đơn hàng không tồn tại")
+
+        current = order._mapping["status"]
+        if current == data.status:
+            od = row_to_dict(order)
+            od["created_at"] = od["created_at"].isoformat()
+            od["lines"] = []
+            return od
+
+        lines = conn.execute(
+            select(order_lines).where(order_lines.c.order_id == order_id)
+        ).fetchall()
+
+        # Vào Cancelled: hoàn lại tồn kho
+        # Ra khỏi Cancelled: trừ lại tồn kho
+        becoming_cancelled = data.status == "Cancelled" and current != "Cancelled"
+        leaving_cancelled = current == "Cancelled" and data.status != "Cancelled"
+
+        if becoming_cancelled or leaving_cancelled:
+            for line in lines:
+                line_d = row_to_dict(line)
+                p = conn.execute(
+                    select(products).where(products.c.id == line_d["product_id"])
+                ).fetchone()
+                if p is None:
+                    continue
+                delta = line_d["quantity"] if becoming_cancelled else -line_d["quantity"]
+                new_stock = max(p._mapping["stock"] + delta, 0)
+                conn.execute(
+                    update(products)
+                    .where(products.c.id == line_d["product_id"])
+                    .values(stock=new_stock)
+                )
+
+        conn.execute(
+            update(orders).where(orders.c.id == order_id).values(status=data.status)
+        )
+        conn.commit()
+
+        order = conn.execute(
+            select(orders).where(orders.c.id == order_id)
+        ).fetchone()
+    od = row_to_dict(order)
+    od["created_at"] = od["created_at"].isoformat()
+    return od

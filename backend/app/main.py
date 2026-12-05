@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.app.db import init_db
 from backend.app.routes.products import router as products_router
 from backend.app.routes.orders import router as orders_router
+from backend.app.routes.admin import router as admin_router
 
 
 @asynccontextmanager
@@ -30,6 +31,7 @@ app.add_middleware(
 
 app.include_router(products_router)
 app.include_router(orders_router)
+app.include_router(admin_router)
 
 # Serve ảnh sản phẩm
 seed_images_path = Path(__file__).parent.parent.parent / "seed" / "images"

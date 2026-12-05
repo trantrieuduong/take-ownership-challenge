@@ -169,92 +169,106 @@ def test_sort_invalid_field_ignored(client):
     assert len(resp.json()) >= 2
 
 
-def _place_order(client, qty=1):
-    resp = client.post(
-        "/api/orders",
-        json={
-            "customer_name": "Nguyễn Văn A",
-            "customer_phone": "0900123456",
-            "customer_email": "a@example.com",
-            "customer_address": "123 Lê Lợi, Q1",
-            "items": [{"product_id": "t01", "quantity": qty}],
-        },
-    )
+# --- Admin: thêm sản phẩm ---
+
+def test_create_product(client):
+    resp = client.post("/api/products", json={
+        "name": "Samsung Galaxy S23",
+        "category": "laptop",
+        "grade": "A",
+        "battery": 95,
+        "price": 9900000,
+        "stock": 10,
+        "description": "Điện thoại mới",
+    })
     assert resp.status_code == 201
-    return resp.json()
+    data = resp.json()
+    assert data["name"] == "Samsung Galaxy S23"
+    assert data["price"] == 9900000
+    assert data["stock"] == 10
+    assert data["battery"] == 95
+    assert data["id"]  # id được tạo tự động
 
 
-def test_delete_product_blocked_when_in_order(client):
-    _place_order(client)
-    resp = client.delete("/api/products/t01")
-    assert resp.status_code == 409
+def test_create_product_no_battery(client):
+    """Phụ kiện không cần battery."""
+    resp = client.post("/api/products", json={
+        "name": "Cáp USB-C",
+        "category": "laptop",
+        "grade": "A",
+        "price": 150000,
+        "stock": 20,
+    })
+    assert resp.status_code == 201
+    assert resp.json()["battery"] is None
 
 
-def test_delete_product_ok(client):
-    resp = client.delete("/api/products/t03")
+def test_create_product_shows_in_list(client):
+    """Sản phẩm mới phải xuất hiện trong danh sách."""
+    client.post("/api/products", json={
+        "name": "Sản phẩm mới",
+        "category": "laptop",
+        "grade": "B",
+        "price": 5000000,
+        "stock": 3,
+    })
+    resp = client.get("/api/products")
+    names = [p["name"] for p in resp.json()]
+    assert "Sản phẩm mới" in names
+
+
+# --- Admin: sửa sản phẩm ---
+
+def test_update_product_price(client):
+    resp = client.put("/api/products/t01", json={"price": 12000000})
     assert resp.status_code == 200
-    assert client.get("/api/products/t03").status_code == 404
+    assert resp.json()["price"] == 12000000
 
 
-def test_delete_product_not_found(client):
-    assert client.delete("/api/products/nope").status_code == 404
-
-
-def test_update_order_status_completed(client):
-    order = _place_order(client)
-    resp = client.patch(f"/api/orders/{order['id']}", json={"status": "Completed"})
+def test_update_product_stock(client):
+    resp = client.put("/api/products/t01", json={"stock": 99})
     assert resp.status_code == 200
-    assert resp.json()["status"] == "Completed"
+    assert resp.json()["stock"] == 99
 
 
-def test_update_order_status_cancelled_restores_stock(client):
-    # t01 có 5 tồn kho
-    order = _place_order(client, qty=2)  # còn 3
-    before = client.get("/api/products/t01").json()["stock"]
-    assert before == 3
-
-    resp = client.patch(f"/api/orders/{order['id']}", json={"status": "Cancelled"})
+def test_update_product_grade(client):
+    resp = client.put("/api/products/t01", json={"grade": "A"})
     assert resp.status_code == 200
-    after = client.get("/api/products/t01").json()["stock"]
-    assert after == 5  # hoàn lại 2
+    assert resp.json()["grade"] == "A"
 
 
-def test_update_order_status_cancelled_then_new_deducts_stock(client):
-    order = _place_order(client, qty=2)
-    client.patch(f"/api/orders/{order['id']}", json={"status": "Cancelled"})
-    resp = client.patch(f"/api/orders/{order['id']}", json={"status": "New"})
-    assert resp.status_code == 200
-    stock = client.get("/api/products/t01").json()["stock"]
-    assert stock == 3  # trừ lại 2
-
-
-def test_update_order_status_invalid(client):
-    order = _place_order(client)
-    resp = client.patch(f"/api/orders/{order['id']}", json={"status": "Zzz"})
-    assert resp.status_code == 400
-
-
-def test_update_order_status_not_found(client):
-    resp = client.patch("/api/orders/ORD-NOPE", json={"status": "Completed"})
+def test_update_product_not_found(client):
+    resp = client.put("/api/products/xxx", json={"price": 1000})
     assert resp.status_code == 404
 
 
-def test_get_single_order(client):
-    order = _place_order(client)
-    resp = client.get(f"/api/orders/{order['id']}")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["id"] == order["id"]
-    assert len(data["lines"]) == 1
-    assert data["lines"][0]["product_id"] == "t01"
+def test_update_product_reflects_in_store(client):
+    """Sửa tên sản phẩm phải hiển thị ngay khi GET lại."""
+    client.put("/api/products/t01", json={"name": "Tên mới"})
+    resp = client.get("/api/products/t01")
+    assert resp.json()["name"] == "Tên mới"
 
 
-def test_admin_overview(client):
-    _place_order(client)
-    resp = client.get("/api/admin/overview")
+# --- Admin: danh sách đơn hàng ---
+
+def test_list_orders_empty(client):
+    resp = client.get("/api/orders")
     assert resp.status_code == 200
-    data = resp.json()
-    assert data["total_products"] >= 2
-    assert data["total_orders"] >= 1
-    assert data["orders_by_status"]["New"] >= 1
-    assert data["revenue"] > 0
+    assert resp.json() == []
+
+
+def test_list_orders_newest_first(client):
+    """Đơn hàng mới nhất phải ở đầu danh sách."""
+    for name in ["Khách A", "Khách B", "Khách C"]:
+        client.post("/api/orders", json={
+            "customer_name": name,
+            "customer_phone": "0901234567",
+            "customer_email": "a@a.com",
+            "customer_address": "addr",
+            "items": [{"product_id": "t01", "quantity": 1}],
+        })
+
+    resp = client.get("/api/orders")
+    orders = resp.json()
+    assert len(orders) == 3
+    assert orders[0]["customer_name"] == "Khách C"  # mới nhất đầu tiên

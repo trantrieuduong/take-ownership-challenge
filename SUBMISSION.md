@@ -35,12 +35,12 @@ http://localhost:5173
 | Brand: Instrument Sans/Serif/JetBrains Mono, màu Sea Green/Marigold/Coral | Đạt |
 
 ### Extras đã làm
-<!-- Liệt kê các phần extras đã thực hiện -->
-_Chưa làm extras trong phạm vi 90 phút._
+- Sort sản phẩm theo giá (thấp → cao, cao → thấp) và theo pin (cao → thấp, thấp → cao), sản phẩm không có pin nằm cuối
+- Giỏ hàng lưu vào localStorage, sống qua refresh trang
 
 ### Những gì chưa xong
-- Extras: sort by price/battery, cart persist qua refresh, validation phone/email nâng cao
 - Extras: delete product, change order status, order lookup, admin overview
+- Extras: validation phone/email nâng cao
 - E2E Playwright test chưa được chạy với Chrome thực (cần app đang chạy)
 
 ### Bước cài thêm
@@ -53,4 +53,4 @@ npm run dev
 ---
 
 ## Tính năng tự chọn thêm
-_Không có trong phạm vi 90 phút._
+- Sort theo giá/pin, giỏ hàng sống qua refresh (xem Extras).

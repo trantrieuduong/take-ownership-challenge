@@ -9,9 +9,46 @@ export interface CartItem {
 
 type CartListener = () => void;
 
+const STORAGE_KEY = "take-ownership-cart";
+
+interface CartStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
 class CartStore {
   private items: CartItem[] = [];
   private listeners: CartListener[] = [];
+  private storage: CartStorage | null;
+
+  constructor(storage?: CartStorage) {
+    this.storage = storage ?? safeStorage();
+    this.items = this.load();
+  }
+
+  private load(): CartItem[] {
+    try {
+      const raw = this.storage?.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (i): i is CartItem =>
+          i && typeof i.product_id === "string" && typeof i.quantity === "number"
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  private save(): void {
+    try {
+      this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.items));
+    } catch {
+      // localStorage đầy hoặc bị chặn: giỏ vẫn còn trong bộ nhớ
+    }
+  }
 
   getItems(): CartItem[] {
     return this.items;
@@ -65,8 +102,22 @@ class CartStore {
   }
 
   private notify(): void {
+    this.save();
     this.listeners.forEach((fn) => fn());
   }
 }
 
+function safeStorage(): CartStorage | null {
+  try {
+    const s = globalThis.localStorage;
+    const probe = "__cart_probe__";
+    s.setItem(probe, "1");
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export { CartStore };
 export const cart = new CartStore();

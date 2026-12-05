@@ -70,6 +70,8 @@ export const getProducts = (params?: {
   search?: string;
   category?: string;
   grade?: string;
+  sort?: string;
+  order?: string;
 }) => api.get<Product[]>("/products", { params }).then((r) => r.data);
 
 export const getProduct = (id: string) =>

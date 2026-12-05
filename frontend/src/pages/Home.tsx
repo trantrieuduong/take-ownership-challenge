@@ -11,6 +11,7 @@ export function Home() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [grade, setGrade] = useState("");
+  const [sort, setSort] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,10 +25,12 @@ export function Home() {
       search: search || undefined,
       category: category || undefined,
       grade: grade || undefined,
+      sort: sort ? sort.split(":")[0] : undefined,
+      order: sort ? sort.split(":")[1] : undefined,
     })
       .then(setProducts)
       .finally(() => setLoading(false));
-  }, [search, category, grade]);
+  }, [search, category, grade, sort]);
 
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "24px 16px" }}>
@@ -96,6 +99,25 @@ export function Home() {
               {g.code} — {g.name}
             </option>
           ))}
+        </select>
+        <select
+          data-testid="sort-select"
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          style={{
+            padding: "10px 14px",
+            borderRadius: "var(--radius)",
+            border: "1px solid #cdd8db",
+            fontSize: "0.9rem",
+            background: "white",
+            color: "var(--color-midnight)",
+          }}
+        >
+          <option value="">Sắp xếp: mặc định</option>
+          <option value="price:asc">Giá: thấp → cao</option>
+          <option value="price:desc">Giá: cao → thấp</option>
+          <option value="battery:desc">Pin: cao → thấp</option>
+          <option value="battery:asc">Pin: thấp → cao</option>
         </select>
       </div>
 

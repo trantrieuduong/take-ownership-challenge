@@ -36,11 +36,20 @@ def row_to_dict(row) -> dict:
     return dict(row._mapping)
 
 
+SORT_COLUMNS = {
+    "price": products.c.price,
+    "battery": products.c.battery,
+    "name": products.c.name,
+}
+
+
 @router.get("")
 def list_products(
     search: Optional[str] = None,
     category: Optional[str] = None,
     grade: Optional[str] = None,
+    sort: Optional[str] = None,
+    order: Optional[str] = None,
 ):
     engine = get_engine()
     with engine.connect() as conn:
@@ -51,6 +60,16 @@ def list_products(
             q = q.where(products.c.category == category)
         if grade:
             q = q.where(products.c.grade == grade)
+        if sort in SORT_COLUMNS:
+            col = SORT_COLUMNS[sort]
+            direction = "desc" if (order or "").lower() == "desc" else "asc"
+            # Battery có thể NULL: đẩy xuống cuối danh sách
+            if col is products.c.battery:
+                q = q.order_by(
+                    (col.is_(None)), getattr(col, direction)()
+                )
+            else:
+                q = q.order_by(getattr(col, direction)())
         rows = conn.execute(q).fetchall()
     return [row_to_dict(r) for r in rows]
 

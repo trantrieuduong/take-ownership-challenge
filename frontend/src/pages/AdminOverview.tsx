@@ -33,7 +33,31 @@ export function AdminOverview() {
 
   return (
     <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "24px 16px" }}>
-      <h1 style={{ fontSize: "1.4rem", fontWeight: 700, marginBottom: "20px" }}>Tổng quan</h1>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+          <h1 style={{ fontSize: "1.4rem", fontWeight: 700 }}>Tổng quan</h1>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <Link to="/admin/products" style={{
+              background: "var(--color-primary)",
+              color: "var(--color-midnight)",
+              borderRadius: "var(--radius)",
+              padding: "8px 16px",
+              fontWeight: 600,
+              fontSize: "0.85rem",
+            }}>
+              Sản phẩm
+            </Link>
+            <Link to="/admin/orders" style={{
+              background: "var(--color-primary)",
+              color: "var(--color-midnight)",
+              borderRadius: "var(--radius)",
+              padding: "8px 16px",
+              fontWeight: 600,
+              fontSize: "0.85rem",
+            }}>
+              Đơn hàng
+            </Link>
+          </div>
+        </div>
 
       {/* Thẻ số liệu */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "24px" }}>

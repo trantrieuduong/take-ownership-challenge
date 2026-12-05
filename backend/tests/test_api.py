@@ -1,0 +1,130 @@
+"""Tests API endpoint cơ bản."""
+import os
+import tempfile
+import pytest
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def client(tmp_path):
+    """Tạo test client với database riêng."""
+    db_file = tmp_path / "test.db"
+    os.environ["DATABASE_URL"] = str(db_file)
+
+    # Import sau khi set env var
+    from backend.app.db import engine as _e
+    import importlib
+    import backend.app.db as db_module
+    db_module.DB_PATH = str(db_file)
+    db_module.engine = __import__("sqlalchemy").create_engine(
+        f"sqlite:///{db_file}", connect_args={"check_same_thread": False}
+    )
+
+    from backend.app.models import create_tables
+    create_tables(db_module.engine)
+
+    # Seed test data
+    from sqlalchemy import text
+    with db_module.engine.connect() as conn:
+        conn.execute(text("INSERT INTO categories (slug, name) VALUES ('laptop', 'Laptop')"))
+        conn.execute(text("INSERT INTO grades (code, name) VALUES ('A', 'Như mới')"))
+        conn.execute(text("""
+            INSERT INTO products (id, name, category, grade, battery, price, stock, image, description)
+            VALUES ('t01', 'Test Laptop', 'laptop', 'A', 90, 10000000, 5, NULL, 'Test')
+        """))
+        conn.execute(text("""
+            INSERT INTO products (id, name, category, grade, battery, price, stock, image, description)
+            VALUES ('t02', 'No Stock', 'laptop', 'A', 80, 5000000, 0, NULL, 'Out of stock')
+        """))
+        conn.commit()
+
+    from backend.app.main import app
+    with TestClient(app) as c:
+        yield c
+
+    del os.environ["DATABASE_URL"]
+
+
+def test_list_products(client):
+    resp = client.get("/api/products")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) >= 2
+
+
+def test_get_product(client):
+    resp = client.get("/api/products/t01")
+    assert resp.status_code == 200
+    assert resp.json()["name"] == "Test Laptop"
+
+
+def test_get_product_not_found(client):
+    resp = client.get("/api/products/xxx")
+    assert resp.status_code == 404
+
+
+def test_create_order(client):
+    resp = client.post("/api/orders", json={
+        "customer_name": "Nguyen Van A",
+        "customer_phone": "0901234567",
+        "customer_email": "test@example.com",
+        "customer_address": "123 Nguyen Hue, Ho Chi Minh",
+        "items": [{"product_id": "t01", "quantity": 1}]
+    })
+    assert resp.status_code == 201
+    data = resp.json()
+    # price=10M > 500K threshold, free shipping
+    assert data["total"] == 10000000
+    assert data["shipping_fee"] == 0
+
+
+def test_create_order_free_shipping(client):
+    resp = client.post("/api/orders", json={
+        "customer_name": "Nguyen Van B",
+        "customer_phone": "0901234568",
+        "customer_email": "b@example.com",
+        "customer_address": "456 Le Loi",
+        "items": [{"product_id": "t01", "quantity": 1}]
+    })
+    assert resp.status_code == 201
+    # price=10M > threshold, free shipping
+    assert resp.json()["shipping_fee"] == 0
+
+
+def test_create_order_out_of_stock(client):
+    resp = client.post("/api/orders", json={
+        "customer_name": "Test",
+        "customer_phone": "0901234567",
+        "customer_email": "t@t.com",
+        "customer_address": "addr",
+        "items": [{"product_id": "t02", "quantity": 1}]
+    })
+    assert resp.status_code == 400
+
+
+def test_create_order_exceeds_stock(client):
+    resp = client.post("/api/orders", json={
+        "customer_name": "Test",
+        "customer_phone": "0901234567",
+        "customer_email": "t@t.com",
+        "customer_address": "addr",
+        "items": [{"product_id": "t01", "quantity": 100}]
+    })
+    assert resp.status_code == 400
+
+
+def test_stock_decrements_after_order(client):
+    # Lấy stock ban đầu
+    p = client.get("/api/products/t01").json()
+    original_stock = p["stock"]
+
+    client.post("/api/orders", json={
+        "customer_name": "Test",
+        "customer_phone": "0901234567",
+        "customer_email": "t@t.com",
+        "customer_address": "addr",
+        "items": [{"product_id": "t01", "quantity": 2}]
+    })
+
+    p_after = client.get("/api/products/t01").json()
+    assert p_after["stock"] == original_stock - 2

@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { Header } from "./components/Header";
+import { Snowfall } from "./components/Snowfall";
 import { Home } from "./pages/Home";
 import { ProductPage } from "./pages/Product";
 import { Cart } from "./pages/Cart";
@@ -14,6 +15,7 @@ export default function App() {
   return (
     <>
       <Header />
+      <Snowfall />
       <main>
         <Routes>
           <Route path="/" element={<Home />} />

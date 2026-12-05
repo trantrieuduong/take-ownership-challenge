@@ -26,6 +26,7 @@ export function Header() {
         zIndex: 100,
       }}
     >
+      <span className="xmas-lights" aria-hidden="true" />
       <Link
         to="/"
         style={{
@@ -36,6 +37,7 @@ export function Header() {
         }}
       >
         Take Ownership
+        <span className="xmas-hat" aria-hidden="true" />
       </Link>
 
       <nav style={{ display: "flex", gap: "24px", alignItems: "center" }}>
@@ -64,7 +66,7 @@ export function Header() {
             gap: "6px",
           }}
         >
-          Giỏ hàng
+          Giỏ hàng 🎁
           {count > 0 && (
             <span
               data-testid="cart-count"

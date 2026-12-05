@@ -45,3 +45,144 @@ button {
 input, select, textarea {
   font-family: var(--font-main);
 }
+
+
+/* ===== Trang trí Giáng sinh (chỉ trang trí, không đụng logic) ===== */
+:root {
+  --color-xmas-red: #D9463E;
+  --color-xmas-green: #2E7D4F;
+  --color-xmas-gold: #E8B54A;
+  --color-xmas-snow: #F6FAFC;
+}
+
+/* Nền tuyết mờ nhẹ cả trang */
+body {
+  background-color: var(--color-xmas-snow);
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, rgba(7, 59, 92, 0.05) 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 70px 80px, rgba(7, 59, 92, 0.04) 50%, transparent 50%),
+    radial-gradient(2px 2px at 120px 40px, rgba(7, 59, 92, 0.045) 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 160px 120px, rgba(7, 59, 92, 0.05) 50%, transparent 50%);
+  background-size: 200px 160px;
+}
+
+/* Tuyết rơi toàn trang (span do Snowfall render) */
+.snow-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 150;
+  overflow: hidden;
+}
+
+.snow-flake {
+  position: absolute;
+  top: -3vh;
+  color: #fff;
+  text-shadow: 0 0 4px rgba(118, 178, 208, 0.55);
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translateY(-4vh) translateX(0) rotate(0deg);
+  }
+  100% {
+    transform: translateY(108vh) translateX(6vw) rotate(360deg);
+  }
+}
+
+/* Dải đèn nháy dưới header */
+.xmas-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 8px;
+  background-image:
+    radial-gradient(circle 3px at 8px 4px, var(--color-xmas-red) 45%, transparent 50%),
+    radial-gradient(circle 3px at 28px 4px, var(--color-xmas-gold) 45%, transparent 50%),
+    radial-gradient(circle 3px at 48px 4px, var(--color-primary) 45%, transparent 50%),
+    radial-gradient(circle 3px at 68px 4px, var(--color-xmas-green) 45%, transparent 50%),
+    radial-gradient(circle 3px at 88px 4px, var(--color-tertiary) 45%, transparent 50%);
+  background-size: 100px 8px;
+  background-repeat: repeat-x;
+  animation: lights-glow 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 3px rgba(232, 181, 74, 0.45));
+}
+
+@keyframes lights-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Nón Noel nhỏ cạnh logo */
+.xmas-hat {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 16px solid var(--color-xmas-red);
+  transform: rotate(18deg);
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
+.xmas-hat::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-xmas-snow);
+}
+
+/* Thẻ sản phẩm quấn như hộp quà: viền festive + góc nơ */
+.gift-card {
+  position: relative;
+  box-shadow: 0 0 0 2px rgba(217, 70, 62, 0.18), 0 2px 8px rgba(7, 59, 92, 0.08) !important;
+  transition: box-shadow 0.15s;
+}
+
+.gift-card:hover {
+  box-shadow: 0 0 0 2.5px rgba(217, 70, 62, 0.35), 0 4px 16px rgba(7, 59, 92, 0.12) !important;
+}
+
+/* Nơ nhỏ góc trên phải */
+.gift-card::after {
+  content: "🎀";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 14px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+}
+
+/* Giá như tem quà: nghiêng nhẹ */
+.gift-tag {
+  display: inline-block;
+  transform: rotate(-2deg);
+  background: var(--color-xmas-snow);
+  border: 1px dashed rgba(217, 70, 62, 0.5);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* Huy hiệu tình trạng thêm viền lễ hội */
+.grade-festive {
+  box-shadow: 0 0 0 1.5px rgba(46, 125, 79, 0.35), 0 1px 4px rgba(7, 59, 92, 0.08);
+}
+
+/* Tôn trọng người dùng tắt chuyển động */
+@media (prefers-reduced-motion: reduce) {
+  .snow-flake,
+  .xmas-lights {
+    animation: none;
+  }
+}

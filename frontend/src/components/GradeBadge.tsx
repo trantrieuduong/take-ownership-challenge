@@ -14,6 +14,7 @@ export function GradeBadge({ grade, showLabel = false }: Props) {
   const config = GRADE_COLORS[grade] ?? { bg: "#CDD8DB", text: "#073B4C", label: grade };
   return (
     <span
+      className="grade-festive"
       style={{
         display: "inline-block",
         background: config.bg,

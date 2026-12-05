@@ -153,6 +153,7 @@ function ProductCard({ product: p }: { product: Product }) {
     <Link
       to={`/products/${p.id}`}
       data-testid="product-card"
+      className="gift-card"
       style={{
         background: "white",
         borderRadius: "var(--radius-lg)",
@@ -220,7 +221,7 @@ function ProductCard({ product: p }: { product: Product }) {
         )}
         <MoneyDisplay
           amount={p.price}
-          className="price"
+          className="price gift-tag"
         />
       </div>
     </Link>

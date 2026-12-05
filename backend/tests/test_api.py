@@ -36,6 +36,10 @@ def client(tmp_path):
             INSERT INTO products (id, name, category, grade, battery, price, stock, image, description)
             VALUES ('t02', 'No Stock', 'laptop', 'A', 80, 5000000, 0, NULL, 'Out of stock')
         """))
+        conn.execute(text("""
+            INSERT INTO products (id, name, category, grade, battery, price, stock, image, description)
+            VALUES ('t03', 'No Battery', 'laptop', 'A', NULL, 7000000, 3, NULL, 'Battery null')
+        """))
         conn.commit()
 
     from backend.app.main import app
@@ -128,3 +132,38 @@ def test_stock_decrements_after_order(client):
 
     p_after = client.get("/api/products/t01").json()
     assert p_after["stock"] == original_stock - 2
+
+
+def test_sort_by_price_asc(client):
+    resp = client.get("/api/products?sort=price&order=asc")
+    assert resp.status_code == 200
+    data = resp.json()
+    prices = [p["price"] for p in data]
+    assert prices == sorted(prices)
+    assert data[0]["id"] == "t02"  # 5.000.000
+
+
+def test_sort_by_price_desc(client):
+    resp = client.get("/api/products?sort=price&order=desc")
+    assert resp.status_code == 200
+    data = resp.json()
+    prices = [p["price"] for p in data]
+    assert prices == sorted(prices, reverse=True)
+    assert data[0]["id"] == "t01"  # 10.000.000
+
+
+def test_sort_by_battery_desc_nulls_last(client):
+    resp = client.get("/api/products?sort=battery&order=desc")
+    assert resp.status_code == 200
+    data = resp.json()
+    batteries = [p["battery"] for p in data]
+    non_null = [b for b in batteries if b is not None]
+    assert non_null == sorted(non_null, reverse=True)
+    assert batteries[-1] is None  # sản phẩm không pin nằm cuối
+    assert data[0]["id"] == "t01"  # 90%
+
+
+def test_sort_invalid_field_ignored(client):
+    resp = client.get("/api/products?sort=evil&order=asc")
+    assert resp.status_code == 200
+    assert len(resp.json()) >= 2

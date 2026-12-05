@@ -73,3 +73,51 @@ describe("Cart store logic", () => {
     expect(c.getTotalCount()).toBe(0);
   });
 });
+
+
+import { CartStore as RealCartStore } from "../src/store/cart";
+
+function makeFakeStorage() {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+}
+
+describe("Cart persistence (localStorage)", () => {
+  it("saves items to storage on change", () => {
+    const storage = makeFakeStorage();
+    const c = new RealCartStore(storage);
+    c.addItem({ product_id: "d01", name: "MacBook", price: 10000, stock: 5, image: null }, 2);
+    expect(storage.getItem("take-ownership-cart")).toBeTruthy();
+  });
+
+  it("restores items in a new store (survives refresh)", () => {
+    const storage = makeFakeStorage();
+    const c1 = new RealCartStore(storage);
+    c1.addItem({ product_id: "d01", name: "MacBook", price: 10000, stock: 5, image: null }, 2);
+    c1.addItem({ product_id: "d04", name: "iPhone", price: 5000, stock: 3, image: null }, 1);
+
+    const c2 = new RealCartStore(storage);
+    expect(c2.getTotalCount()).toBe(3);
+    expect(c2.getSubtotal()).toBe(25000);
+  });
+
+  it("clear() empties storage too", () => {
+    const storage = makeFakeStorage();
+    const c = new RealCartStore(storage);
+    c.addItem({ product_id: "d01", name: "MacBook", price: 10000, stock: 5, image: null }, 1);
+    c.clear();
+    const c2 = new RealCartStore(storage);
+    expect(c2.getTotalCount()).toBe(0);
+  });
+
+  it("ignores corrupted storage data", () => {
+    const storage = makeFakeStorage();
+    storage.setItem("take-ownership-cart", "{not json");
+    const c = new RealCartStore(storage);
+    expect(c.getTotalCount()).toBe(0);
+  });
+});

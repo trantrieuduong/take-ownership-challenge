@@ -37,9 +37,12 @@ http://localhost:5173
 ### Extras đã làm
 - Sort sản phẩm theo giá (thấp → cao, cao → thấp) và theo pin (cao → thấp, thấp → cao), sản phẩm không có pin nằm cuối
 - Giỏ hàng lưu vào localStorage, sống qua refresh trang
+- Xóa sản phẩm (chặn xóa khi sản phẩm đã nằm trong đơn hàng)
+- Đổi trạng thái đơn hàng (Mới / Đang giao / Hoàn tất / Đã hủy), hủy đơn hoàn lại tồn kho
+- Tra cứu đơn hàng theo mã đơn (trang công khai /lookup)
+- Trang tổng quan admin (/admin): số sản phẩm, đơn hàng, doanh thu, đơn theo trạng thái, 5 đơn mới nhất
 
 ### Những gì chưa xong
-- Extras: delete product, change order status, order lookup, admin overview
 - Extras: validation phone/email nâng cao
 - E2E Playwright test chưa được chạy với Chrome thực (cần app đang chạy)
 
@@ -53,4 +56,4 @@ npm run dev
 ---
 
 ## Tính năng tự chọn thêm
-- Sort theo giá/pin, giỏ hàng sống qua refresh (xem Extras).
+- Sort theo giá/pin, giỏ hàng sống qua refresh, xóa sản phẩm, đổi trạng thái đơn, tra cứu đơn, trang tổng quan admin (xem Extras).

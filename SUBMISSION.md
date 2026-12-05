@@ -1,8 +1,9 @@
 # SUBMISSION
 
 ## Thành viên nhóm
-<!-- Điền họ tên các thành viên -->
-- 
+- [Trần Triều Dương](https://github.com/trantrieuduong)
+- [Văn Phú Hiền](https://github.com/VanPhuHien)
+- [Võ Lê Khánh Duy](https://github.com/VoLeKhanhDuy-2005)
 
 ## URL app
 <!-- Điền URL khi deploy. Nếu chạy local: http://localhost:5173 -->

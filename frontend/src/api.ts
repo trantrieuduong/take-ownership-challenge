@@ -89,9 +89,30 @@ export const createProduct = (data: Omit<Product, "id">) =>
 export const updateProduct = (id: string, data: Partial<Product>) =>
   api.put<Product>(`/products/${id}`, data).then((r) => r.data);
 
+export const deleteProduct = (id: string) =>
+  api.delete(`/products/${id}`).then((r) => r.status === 200);
+
 // Orders
 export const getOrders = () =>
   api.get<Order[]>("/orders").then((r) => r.data);
 
+export const getOrder = (id: string) =>
+  api.get<Order>(`/orders/${id}`).then((r) => r.data);
+
+export const updateOrderStatus = (id: string, status: string) =>
+  api.patch<Order>(`/orders/${id}`, { status }).then((r) => r.data);
+
 export const createOrder = (data: CreateOrderPayload) =>
   api.post<CreateOrderResult>("/orders", data).then((r) => r.data);
+
+// Admin
+export interface AdminOverview {
+  total_products: number;
+  out_of_stock: number;
+  total_orders: number;
+  orders_by_status: Record<string, number>;
+  revenue: number;
+}
+
+export const getAdminOverview = () =>
+  api.get<AdminOverview>("/admin/overview").then((r) => r.data);

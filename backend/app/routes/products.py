@@ -1,11 +1,11 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select, insert, update
+from sqlalchemy import select, insert, update, delete
 from typing import Optional
 import uuid
 
 from backend.app.db import get_engine
-from backend.app.models import products, categories, grades
+from backend.app.models import products, categories, grades, order_lines
 
 router = APIRouter(prefix="/api/products", tags=["products"])
 
@@ -144,3 +144,28 @@ def update_product(product_id: str, data: ProductUpdate):
 
         row = conn.execute(select(products).where(products.c.id == product_id)).fetchone()
     return row_to_dict(row)
+
+
+@router.delete("/{product_id}")
+def delete_product(product_id: str):
+    engine = get_engine()
+    with engine.connect() as conn:
+        existing = conn.execute(
+            select(products).where(products.c.id == product_id)
+        ).fetchone()
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Sản phẩm không tồn tại")
+
+        # Sản phẩm đã nằm trong đơn hàng thì không được xóa (FK order_lines)
+        used = conn.execute(
+            select(order_lines.c.id).where(order_lines.c.product_id == product_id)
+        ).fetchone()
+        if used is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Sản phẩm đã có trong đơn hàng, không thể xóa. Hãy đặt tồn kho về 0.",
+            )
+
+        conn.execute(delete(products).where(products.c.id == product_id))
+        conn.commit()
+    return {"ok": True}

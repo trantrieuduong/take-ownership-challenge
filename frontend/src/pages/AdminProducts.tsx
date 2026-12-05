@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getProducts, getCategories, getGrades, createProduct, updateProduct, Product, Category, Grade } from "../api";
+import { getProducts, getCategories, getGrades, createProduct, updateProduct, deleteProduct, Product, Category, Grade } from "../api";
 import { GradeBadge } from "../components/GradeBadge";
 import { MoneyDisplay } from "../components/MoneyDisplay";
 
@@ -47,6 +47,7 @@ export function AdminProducts() {
   const [form, setForm] = useState<FormState>(emptyForm());
   const [errors, setErrors] = useState<Partial<FormState>>({});
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const refresh = () => getProducts().then(setProducts);
 
@@ -117,6 +118,21 @@ export function AdminProducts() {
     }
   };
 
+  const handleDelete = async (p: Product) => {
+    if (!window.confirm(`Xóa "${p.name}"?`)) return;
+    setDeletingId(p.id);
+    try {
+      await deleteProduct(p.id);
+      refresh();
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      window.alert(detail ?? "Không xóa được sản phẩm");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const setField = (k: keyof FormState, v: string) => {
     setForm((p) => ({ ...p, [k]: v }));
     if (errors[k]) setErrors((p) => ({ ...p, [k]: undefined }));
@@ -173,13 +189,23 @@ export function AdminProducts() {
                   </span>
                 </td>
                 <td style={tdStyle}>
-                  <button
-                    data-testid="edit-product-button"
-                    onClick={() => openEdit(p)}
-                    style={btnSmall}
-                  >
-                    Sửa
-                  </button>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <button
+                      data-testid="edit-product-button"
+                      onClick={() => openEdit(p)}
+                      style={btnSmall}
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      data-testid="delete-product-button"
+                      onClick={() => handleDelete(p)}
+                      disabled={deletingId === p.id}
+                      style={{ ...btnSmall, background: "var(--color-alert)" }}
+                    >
+                      {deletingId === p.id ? "Đang xóa..." : "Xóa"}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

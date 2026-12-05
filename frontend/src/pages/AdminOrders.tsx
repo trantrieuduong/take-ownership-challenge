@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getOrders, Order } from "../api";
+import { getOrders, updateOrderStatus, Order } from "../api";
 import { MoneyDisplay } from "../components/MoneyDisplay";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -16,19 +16,51 @@ const STATUS_LABELS: Record<string, string> = {
   Cancelled: "Đã hủy",
 };
 
+const STATUS_OPTIONS = ["New", "Shipping", "Completed", "Cancelled"];
+
 export function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const load = () =>
+    getOrders()
+      .then(setOrders)
+      .finally(() => setLoading(false));
 
   useEffect(() => {
-    getOrders().then(setOrders).finally(() => setLoading(false));
+    load();
   }, []);
+
+  const changeStatus = async (order: Order, status: string) => {
+    if (status === order.status) return;
+    setUpdatingId(order.id);
+    setStatusError(null);
+    try {
+      await updateOrderStatus(order.id, status);
+      await load();
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setStatusError(detail ?? "Không đổi được trạng thái");
+      await load();
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   if (loading) return <div style={{ padding: "40px", textAlign: "center" }}>Đang tải...</div>;
 
   return (
     <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "24px 16px" }}>
       <h1 style={{ fontSize: "1.4rem", fontWeight: 700, marginBottom: "20px" }}>Quản lý đơn hàng</h1>
+
+      {statusError && (
+        <div data-testid="status-error" style={{ color: "var(--color-alert)", marginBottom: "12px", fontSize: "0.85rem" }}>
+          {statusError}
+        </div>
+      )}
 
       {orders.length === 0 ? (
         <div style={{ textAlign: "center", padding: "40px", color: "#888" }}>Chưa có đơn hàng nào.</div>
@@ -59,7 +91,29 @@ export function AdminOrders() {
                     {new Date(order.created_at).toLocaleString("vi-VN")}
                   </div>
                 </div>
-                <StatusBadge status={order.status} />
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <select
+                    data-testid={`order-status-select-${order.id}`}
+                    value={order.status}
+                    disabled={updatingId === order.id}
+                    onChange={(e) => changeStatus(order, e.target.value)}
+                    style={{
+                      padding: "5px 10px",
+                      borderRadius: "var(--radius)",
+                      border: "1px solid #cdd8db",
+                      fontSize: "0.82rem",
+                      background: "white",
+                      color: "var(--color-midnight)",
+                    }}
+                  >
+                    {STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                  <StatusBadge status={order.status} />
+                </div>
               </div>
 
               <div style={{ marginTop: "10px", fontSize: "0.9rem" }}>

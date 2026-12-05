@@ -42,7 +42,10 @@ export function Header() {
         <Link to="/" style={{ color: "var(--color-sea-mist)", fontSize: "0.9rem" }}>
           Cửa hàng
         </Link>
-        <Link to="/admin/products" style={{ color: "var(--color-sea-mist)", fontSize: "0.9rem" }}>
+        <Link to="/lookup" style={{ color: "var(--color-sea-mist)", fontSize: "0.9rem" }}>
+          Tra cứu đơn
+        </Link>
+        <Link to="/admin" style={{ color: "var(--color-sea-mist)", fontSize: "0.9rem" }}>
           Admin
         </Link>
         <button
